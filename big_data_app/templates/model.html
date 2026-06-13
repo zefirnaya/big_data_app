@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Обучение модели - Big Data Analyzer</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="/">Big Data Analyzer</a>
+            <div class="navbar-nav">
+                <a class="nav-link" href="/">Главная</a>
+                <a class="nav-link" href="/analyze">Анализ</a>
+                <a class="nav-link active" href="/model">Модель</a>
+                <a class="nav-link text-danger" href="/clear">Очистить</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-5">
+        <h2 class="mb-4">Обучение модели машинного обучения</h2>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }} alert-dismissible fade show">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h4>Настройки обучения</h4>
+            </div>
+            <div class="card-body">
+                <form action="/train" method="post">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="target" class="form-label">Целевая переменная (target):</label>
+                            <select class="form-select" id="target" name="target" required>
+                                <option value="">Выберите столбец...</option>
+                                {% for col in columns %}
+                                <option value="{{ col }}" {% if target and target == col %}selected{% endif %}>
+                                    {{ col }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="model_type" class="form-label">Тип задачи:</label>
+                            <select class="form-select" id="model_type" name="model_type">
+                                <option value="classification">Классификация</option>
+                                <option value="regression">Регрессия</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <strong>Используемая модель:</strong> Random Forest (50 деревьев, max_depth=10)<br>
+                        <strong>Разделение данных:</strong> 80% train / 20% test
+                    </div>
+                    
+                    <button type="submit" class="btn btn-success btn-lg">
+                        Обучить модель
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        {% if result %}
+        <div class="card mb-4 border-success">
+            <div class="card-header bg-success text-white">
+                <h4>Результаты обучения</h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5>Метрики:</h5>
+                        <table class="table">
+                            <tr>
+                                <td><strong>Модель:</strong></td>
+                                <td>{{ result.model_type }}</td>
+                            </tr>
+                            {% if result.accuracy %}
+                            <tr>
+                                <td><strong>Accuracy:</strong></td>
+                                <td><span class="badge bg-success fs-5">{{ result.accuracy }}%</span></td>
+                            </tr>
+                            {% endif %}
+                            {% if result.rmse %}
+                            <tr>
+                                <td><strong>RMSE:</strong></td>
+                                <td><span class="badge bg-info fs-5">{{ result.rmse }}</span></td>
+                            </tr>
+                            {% endif %}
+                            <tr>
+                                <td><strong>Обучающая выборка:</strong></td>
+                                <td>{{ result.train_size }} строк</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Тестовая выборка:</strong></td>
+                                <td>{{ result.test_size }} строк</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <h5>Использованные признаки:</h5>
+                        <ul class="list-group">
+                            {% for feature in result.features %}
+                            <li class="list-group-item">{{ feature }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+                
+                {% if feature_importance %}
+                <h5 class="mt-4">Важность признаков:</h5>
+                {{ feature_importance|safe }}
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="text-center mb-5">
+            <a href="/analyze" class="btn btn-info btn-lg">Вернуться к анализу</a>
+            <a href="/" class="btn btn-secondary btn-lg">На главную</a>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
